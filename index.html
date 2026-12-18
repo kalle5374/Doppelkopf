@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Doppelkopf-Kasse</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Doppelkopf">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap">
+<style>
+:root{--bg:#f2f4ef;--sf:#fff;--ink:#16231c;--mut:#5b695f;--ac:#1f5a3c;--acx:#fff;--neg:#b3261e;--ln:#d3dad2;--soft:#e7ede6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1913;--sf:#16251c;--ink:#e8efe9;--mut:#9db0a3;--ac:#6fcf97;--acx:#0e1913;--neg:#ff8a80;--ln:#2b3f33;--soft:#1d3024;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1913;--sf:#16251c;--ink:#e8efe9;--mut:#9db0a3;--ac:#6fcf97;--acx:#0e1913;--neg:#ff8a80;--ln:#2b3f33;--soft:#1d3024;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 "Bricolage Grotesque",system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:2rem;font-weight:800;letter-spacing:-.02em;margin:0 0 4px}
+h2{font-size:1.15rem;font-weight:600;margin:0 0 12px}
+.sub{color:var(--mut);margin:0 0 20px}
+section,details{background:var(--sf);border:1px solid var(--ln);border-radius:14px;padding:16px;margin-bottom:16px}
+summary{cursor:pointer;font-weight:600}details[open] summary{margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.card{padding:10px 12px;border-radius:10px;background:var(--soft)}
+.card small{display:block;color:var(--mut)}.card b{font-size:1.3rem;font-variant-numeric:tabular-nums}
+.card.neg b{color:var(--neg)}.card.out{opacity:.8;border:1.5px dashed var(--ln)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 12px;border-radius:10px;background:var(--soft);margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.lab{display:block;font-weight:600;font-size:.9rem;margin:6px 0 8px}
+button,input,textarea{font:inherit;color:inherit}
+.chip{border:1.5px solid var(--ln);background:var(--sf);border-radius:999px;padding:8px 14px;cursor:pointer;min-height:44px}
+.chip[aria-pressed="true"]{background:var(--ac);border-color:var(--ac);color:var(--acx);font-weight:600}
+.chip:disabled{opacity:.4;cursor:not-allowed}
+.btn{display:inline-block;border:0;background:var(--ac);color:var(--acx);border-radius:10px;padding:12px 18px;font-weight:600;cursor:pointer;min-height:44px;text-decoration:none}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--ln)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+.step{display:flex;align-items:center;gap:10px;margin-bottom:14px}.step b{min-width:2ch;text-align:center;font-size:1.2rem}
+.prev{background:var(--soft);border-radius:10px;padding:12px;margin:14px 0;font-weight:600}
+input[type=text],input[type=number],textarea{border:1.5px solid var(--ln);border-radius:10px;padding:10px 12px;background:var(--bg);width:100%}
+.inl{display:flex;gap:8px;align-items:center}
+.note{color:var(--mut);font-size:.9rem}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:.95rem}
+th,td{padding:6px 8px;border-bottom:1px solid var(--ln);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}th:last-child,td:last-child{text-align:left;white-space:normal;min-width:190px}
+td.dl{background:var(--soft);font-weight:600}td.l{color:var(--neg);font-weight:600}
+tfoot td{font-weight:800}
+.t2 th:last-child,.t2 td:last-child{text-align:right;min-width:0;white-space:nowrap}
+.t2 th:first-child,.t2 td:first-child{text-align:left}
+.t2 td.l{color:inherit}
+</style>
+</head>
+<body>
+<main>
+<h1>Doppelkopf-Kasse</h1>
+<p class="sub">Nur Verluste zählen. Gewonnenes Geld bleibt nicht gutgeschrieben.</p>
+<div id="app"></div>
+<details id="anaD"><summary>Abende &amp; Jahresauswertung</summary><div id="ana"></div></details>
+<details id="setD"><summary>Spieler &amp; Einstellungen</summary><div id="set"></div></details>
+</main>
+<script>
+const K='dk-runde-v2',ROSTER=['Helmut','Dieter','Stefan','Ralf','Bernd','Kalle'];
+let LSOK=true,LAST='',WT='',SM='';
+try{localStorage.setItem('dk-test','1');LSOK=localStorage.getItem('dk-test')==='1';localStorage.removeItem('dk-test')}catch(e){LSOK=false}
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+const NEED=[121,151,181,211,240],LV=['Ohne','Keine 90','Keine 60','Keine 30','Schwarz'];
+let S={order:[...ROSTER],cent:10,vor:true,games:[],late:{}};
+const AK='dk-archiv-v1',today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')},newId=()=>'s'+Date.now().toString(36);
+const getA=()=>{try{return JSON.parse(localStorage.getItem(AK))||{}}catch(e){return{}}};
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S));LAST=new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})}catch(e){LSOK=false}arch()};
+function arch(){if(!S.id||!S.games.length)return;const a=getA();a[S.id]={id:S.id,date:S.date,order:S.order,cent:S.cent,vor:S.vor,games:S.games,late:S.late||{},place:S.place||'',done:!!S.done};try{localStorage.setItem(AK,JSON.stringify(a))}catch(e){}}
+try{const r=localStorage.getItem(K);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+if(!S.id){S.id=newId();S.date=today()}
+const enc=()=>{arch();const a=getA();return btoa(unescape(encodeURIComponent(JSON.stringify({archive:a[S.id]?{[S.id]:a[S.id]}:{},cur:S.id}))))};
+function imp(t){try{t=t.trim();let o;if(t[0]=='{')o=JSON.parse(t);else{const m=t.match(/data=([^&#\s]+)/),raw=decodeURIComponent(m?m[1]:t);o=JSON.parse(decodeURIComponent(escape(atob(raw))))}return mergeIn(o)}catch(e){}return false}
+function mergeIn(o){
+  let arc=o.archive;
+  if(!arc&&Array.isArray(o.order)&&Array.isArray(o.games)){const id=o.id||newId();arc={[id]:{id,date:o.date||today(),order:o.order,cent:o.cent||10,vor:o.vor!==false,games:o.games}};o.cur=id}
+  if(!arc||typeof arc!='object')return false;
+  const a=getA();
+  for(const id in arc){const x=arc[id];if(x&&Array.isArray(x.games)&&Array.isArray(x.order)&&(!a[id]||a[id].games.length<=x.games.length))a[id]=x}
+  try{localStorage.setItem(AK,JSON.stringify(a))}catch(e){}
+  const c=o.cur&&a[o.cur];
+  if(c){S.id=c.id;S.date=c.date;S.order=c.order;S.cent=c.cent;S.vor=c.vor;S.games=c.games;S.late=c.late||{};S.place=c.place||'';S.done=!!c.done}
+  save();return true}
+function pretty(){
+  const a=getA(),q=JSON.stringify;
+  return '{\n  "cur": '+q(S.id)+',\n  "archive": {\n'+Object.keys(a).map(id=>{const s=a[id],
+    gl=s.games.map((g,j)=>{const x=withS(s,()=>calc(g,dOf(g,j))),{nr:_1,geber:_2,re_namen:_3,text:_4,...r}=g;
+      return '        '+q({nr:j+1,geber:s.order[dOf(g,j)],re_namen:g.re.map(i=>s.order[i]),text:x?x.txt:'',...r})});
+    return '    '+q(id)+': {\n      "date": '+q(s.date)+',\n      "place": '+q(s.place||'')+',\n      "order": '+q(s.order)+',\n      "cent": '+s.cent+',\n      "vor": '+(s.vor!==false)+',\n      "late": '+q(s.late||{})+',\n      "done": '+(!!s.done)+',\n      "id": '+q(s.id)+',\n      "games": [\n'+gl.join(',\n')+'\n      ]\n    }'}).join(',\n')+'\n  }\n}\n'}
+async function backup(){
+  const name='doppelkopf-sicherung-'+today()+'.json',data=pretty();
+  try{const d=window.claude&&await claude.use('downloads');if(d){await d.save({filename:name,data});msg='Sicherung gespeichert.';renderSet();return}}catch(e){}
+  try{const u=URL.createObjectURL(new Blob([data],{type:'application/json'})),l=document.createElement('a');l.href=u;l.download=name;l.click();msg='Sicherung wird heruntergeladen.'}catch(e){msg='Sicherung nicht möglich.'}
+  renderSet()}
+if(/data=/.test(location.search)){imp(location.search);try{history.replaceState(null,'',location.pathname)}catch(e){}}
+const $=s=>document.querySelector(s);
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const eur=c=>(c/100).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
+const N=()=>S.order.length;
+let F,wipe=false,msg='';
+const fresh=()=>F={type:'normal',re:[],augen:'',aRe:0,aKo:0,lRe:0,lKo:0,sRe:0,sKo:0};fresh();
+const seatOf=(d,n)=>n==5?[d]:n==6?[d,(d+3)%6]:[];
+const dOf=(g,j)=>g.d!==undefined?g.d:j%S.order.length;
+const plOf=g=>g.pl||[...Array(g.n||N()).keys()];
+const nextD=()=>S.games.length?(dOf(S.games[S.games.length-1],S.games.length-1)+1)%N():0;
+
+function calc(g,d){
+  const n=N(),pl=plOf(g),pos=pl.indexOf(d),seat=pl.length==5?[d]:pl.length==6?[d,pl[(pos+3)%6]]:[],tab=pl.filter(i=>!seat.includes(i));
+  if(g.type=='manuell'||g.type=='schmiss'){const am=g.type=='manuell'?g.am:Array(n).fill(0);return {tab:g.type=='manuell'?pl.filter(i=>i!=d||am[i]):[],d:am.slice(),txt:g.type=='manuell'?(g.txt||'Von Hand eingetragen'):'Geschmissen, neu gegeben',fal:true,val:Math.max(0,...am.map(Math.abs))}}
+  if(g.re.length!=(g.type=='normal'?2:1))return null;
+  const ann=g.aRe+g.aKo+g.lRe+g.lKo,mult=2**(g.aRe+g.aKo),dl=Array(n).fill(0),parts=[];
+  let pts,info={};
+  if(g.aRe)parts.push('Re'+(g.lRe?' + '+LV[g.lRe]:''));
+  if(g.aKo)parts.push('Kontra'+(g.lKo?' + '+LV[g.lKo]:''));
+  if(g.type=='falsch'){
+    pts=(5+ann)*mult;const o=g.re[0];
+    tab.forEach(i=>{if(i!=o)dl[i]=pts});dl[o]=-pts*(tab.length-1);
+    parts.unshift('Falsch bedient: '+S.order[o]);info={fal:true};
+  }else{
+    const a=parseInt(g.augen);if(!(a>=0&&a<=240))return null;
+    const solo=g.type=='solo',ko=240-a;
+    const reFail=g.aRe&&a<NEED[g.lRe],koFail=g.aKo&&ko<(g.lKo?NEED[g.lKo]:120);
+    const reWin=reFail?false:koFail?true:a>=121;
+    const opp=reWin?ko:a,stg0=(opp<90)+(opp<60)+(opp<30)+(opp==0),stg=Math.max(stg0,reFail?g.lRe:koFail?g.lKo:0);
+    const base=1+ann+stg+(solo?1:0)+(!reWin?1:0);
+    const son=g.sRe-g.sKo,sg=reWin?base:-base;
+    pts=(sg+son)*mult;
+    const kon=tab.filter(i=>!g.re.includes(i));
+    g.re.forEach(i=>dl[i]=pts*kon.length/g.re.length);kon.forEach(i=>dl[i]=-pts);
+    info={reWin,reFail:!!reFail,koFail:!!koFail,kon};
+    const lvl=[];for(let i=1;i<=g.lRe;i++)lvl.push(i);for(let i=1;i<=g.lKo;i++)lvl.push(i);for(let i=1;i<=stg;i++)lvl.push(i);
+    const W=lvl.sort((x,y)=>y-x).map(l=>['90','60','30','Schwarz'][l-1]);
+    W.push('120');if(g.aRe)W.push('Re');if(g.aKo)W.push('Kontra');if(!solo&&!reWin)W.push('Gegen');if(solo)W.push('Solo');if(solo&&!reWin)W.push('verloren');
+    for(let i=0;i<Math.abs(son);i++)W.push((son>0)==reWin?'Sonder':'−Sonder');
+    const miss=(reFail&&g.lRe>0)||(koFail&&g.lKo>0);
+    parts.length=0;
+    parts.push((solo?'Solo ':'')+(reWin?'Re':'Kontra')+' gewinnt'+(miss?' (Absage verfehlt)':''),a+' Augen',W.join(', ')+' = '+(Math.abs(pts)/mult)+(mult>1?' × '+mult:'')+' = '+eur(Math.abs(pts)*S.cent));
+  }
+  if(info.fal)parts.push(Math.abs(pts)+' Pkt = '+eur(Math.abs(pts)*S.cent));
+  return {...info,tab,val:Math.abs(pts)*S.cent,d:dl.map(x=>x*S.cent),txt:parts.join(', ')};
+}
+function stats(){
+  const n=N(),run=Array(n).fill(0),rows=[],late=S.late||{};let no=0;
+  Object.entries(late).forEach(([nm,v])=>{const i=S.order.indexOf(nm);if(i>=0)run[i]=v.start});
+  const jr=j=>Object.entries(late).forEach(([nm,v])=>{if(v.at==j)rows.push({join:nm,start:v.start})});
+  S.games.forEach((g,j)=>{jr(j);const d=dOf(g,j),c=calc(g,d),cells=[];
+    for(let i=0;i<n;i++){const x=c?c.d[i]:0;if(x<0){run[i]-=x;cells.push(run[i])}else cells.push(null)}
+    rows.push({cells,dealer:d,no:++no,txt:c?c.txt:'',val:c?c.val:0})});
+  jr(S.games.length);
+  return {run,rows};
+}
+function render(){
+  const n=N();
+  if(n<4){$('#app').innerHTML='<section><h2>Erst die Mitspieler</h2><p>Stell unter „Spieler &amp; Einstellungen“ 4 bis 6 Spieler ein.</p></section>';$('#setD').open=true;return}
+  const k=S.games.length,dealer=nextD(),seat=seatOf(dealer,n),{run,rows}=stats();
+  const mx=Math.max(0,...run),absent=ROSTER.filter(r=>!S.order.includes(r));
+  let h=banner()+`<section><h2>Nächstes Spiel (Nr. ${k+1})</h2><p style="margin:0">🎲 Geber: <b>${esc(S.order[dealer])}</b>${seat.length>1?` · Aussetzen: <b>${seat.map(i=>esc(S.order[i])).join(', ')}</b>`:''}${n==5?' · sitzt aus':''}</p>${(!k||!S.place)?placeUI():`<p class="note" style="margin:6px 0 0">📍 ${esc(plc(S.place))}</p>`}</section>`;
+  const tot=run.reduce((a,b)=>a+b,0)+mx*absent.length;
+  h+=`<section><h2>Kassenstand · ${eur(tot)}</h2><div class="grid">`+S.order.map((p,i)=>`<div class="card ${run[i]?'neg':''}"><small>${esc(p)}</small><b>${eur(run[i])}</b></div>`).join('')+absent.map(p=>`<div class="card out neg"><small>${esc(p)} · abwesend</small><b>${eur(mx)}</b></div>`).join('')+`</div><p class="note">Abwesende Stammspieler zahlen den Höchstbetrag des Abends.</p>${(WT=waText(run,mx,absent,tot),'')}<div class="chips"><button class="btn" data-a="share">💬 Teilen / WhatsApp</button><a class="btn ghost" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(WT)}">WhatsApp-Link</a><button class="btn ghost" data-a="copy">Text kopieren</button></div><p class="note">${esc(SM)}</p><details><summary>Text zum Kopieren</summary><textarea readonly rows="9" onfocus="this.select()">${esc(WT)}</textarea></details>${closeUI()}</section>`;
+  const tab=[...Array(n).keys()].filter(i=>!seat.includes(i)),solo=F.type=='solo',fal=F.type=='falsch';
+  h+='<section id="entry"'+(S.done?' hidden':'')+'><h2>Spiel eintragen</h2><span class="lab">Spielart</span><div class="chips">'+[['normal','Normal / Hochzeit'],['solo','Solo'],['falsch','Falsch bedient'],['schmiss','Geschmissen']].map(([v,t])=>`<button class="chip" data-a="type" data-v="${v}" aria-pressed="${F.type==v}">${t}</button>`).join('')+'</div>';
+  if(F.type!='schmiss'){
+  h+=`<span class="lab">${fal?'Wer hat falsch bedient?':solo?'Wer spielt Solo?':'Wer ist Re? (2 Spieler)'}</span><div class="chips">`+tab.map(i=>`<button class="chip" data-a="re" data-v="${i}" aria-pressed="${F.re.includes(i)}">${esc(S.order[i])}</button>`).join('')+'</div>';
+  if(!fal)h+=`<span class="lab">Augen des Re-Teams (Kontra: <span id="ko">${F.augen===''?'–':240-F.augen}</span>)</span><div class="chips"><input type="number" id="aug" inputmode="numeric" min="0" max="240" value="${F.augen}" placeholder="0 bis 240" style="max-width:160px"></div>`;
+  h+=`<span class="lab">Ansagen (je +1 Punkt und ×2)</span><div class="chips"><button class="chip" data-a="aRe" aria-pressed="${!!F.aRe}">Re angesagt</button><button class="chip" data-a="aKo" aria-pressed="${!!F.aKo}">Kontra angesagt</button></div>`+lv('lRe','Absage Re-Team')+lv('lKo','Absage Kontra-Team');
+  if(!fal)h+='<span class="lab">Sonderpunkte Re (Fuchs gefangen, Doppelkopf, Fuchs am Ende)</span>'+stp('sRe')+'<span class="lab">Sonderpunkte Kontra</span>'+stp('sKo');
+  }
+  h+=`<div class="prev" id="pv"></div><button class="btn" data-a="add" id="addb">Spiel speichern</button></section>`;
+  h+=`<section><h2>Spielverlauf</h2><div class="tw"><table><thead><tr><th>#</th>${S.order.map(p=>`<th>${esc(p)}</th>`).join('')}<th>Spiel</th></tr></thead><tbody>`+(rows.length?rows.map((r,j)=>r.join?`<tr><td colspan="${n+2}" class="note">➕ ${esc(r.join)} steigt ein und startet bei ${eur(r.start)}</td></tr>`:`<tr><td>${r.no}</td>${r.cells.map((c,i)=>`<td class="${i==r.dealer?'dl ':''}${c!==null?'l':''}">${i==r.dealer?'🎲 ':''}${c!==null?eur(c):'-'}</td>`).join('')}<td>${esc(r.txt)}</td></tr>`).join(''):`<tr><td colspan="${n+2}" class="note">Noch kein Spiel eingetragen.</td></tr>`)+`</tbody>${rows.length?`<tfoot><tr><td>Σ</td>${run.map(x=>`<td>${eur(x)}</td>`).join('')}<td></td></tr></tfoot>`:''}</table></div>${k?'<p><button class="btn ghost" data-a="undo">Letztes Spiel löschen</button></p>':''}</section>`;
+  $('#app').innerHTML=h;pv();
+}
+function pv(){
+  const c=calc(F,nextD()),p=$('#pv');if(!p)return;
+  p.innerHTML=c?esc(c.txt)+'<br><span class="note">'+c.d.map((x,i)=>x?esc(S.order[i])+' '+(x>0?'+':'−')+eur(Math.abs(x)).replace('\u00a0',' '):'').filter(Boolean).join(' · ')+'</span>':'Wähle die Spieler'+(F.type=='falsch'?'':' und trage die Augen ein')+', dann siehst du die Abrechnung.';
+  $('#addb').disabled=!c;
+}
+const plc=p=>ROSTER.includes(p)?'bei '+p:p;
+const placeUI=()=>`<span class="lab" style="margin-top:12px">Wo wird gespielt?</span><div class="chips" style="margin-bottom:8px">${ROSTER.map(r=>`<button class="chip" data-a="place" data-v="${r}" aria-pressed="${S.place==r}">bei ${r}</button>`).join('')}</div><input type="text" data-pc="1" value="${esc(ROSTER.includes(S.place)?'':S.place||'')}" placeholder="oder anderer Ort" maxlength="30" aria-label="Anderer Ort">`;
+const banner=()=>LSOK?`<div class="inl" style="margin:0 0 12px;flex-wrap:wrap"><button class="chip" data-a="savenow">💾 Abend speichern</button><button class="chip" data-a="opena">📂 Abende öffnen</button><span class="note">${LAST?'Gespeichert um '+LAST+' (nur auf diesem Gerät)':'Noch nicht gespeichert'}</span></div>`:`<section style="border-color:var(--neg)"><b>Speichern geht hier nicht.</b> Die Daten bleiben nur, bis du die Seite schließt. Das passiert oft in der Vorschau von WhatsApp oder Mail. Öffne die Datei stattdessen im Browser (Safari oder Chrome) oder nutze den Link.</section>`;
+const closeUI=()=>S.done?`<div class="prev" style="margin-top:14px">✔ Abend abgeschlossen und gespeichert</div><div class="chips"><button class="btn" data-a="bk">Sicherung speichern</button><button class="btn ghost" data-a="newnow">Neuen Abend starten</button><button class="chip" data-a="undone">Wieder öffnen</button></div>`:(S.games.length?`<p style="margin-top:14px"><button class="btn" data-a="done">✔ Abend abschließen</button></p><p class="note">Sperrt die Eingabe, speichert den Abend im Archiv und bietet Sicherung und Versand an.</p>`:'');
+function cp(t){try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(()=>{SM='Text kopiert, jetzt in WhatsApp einfügen.';render()},()=>cp2(t));return}}catch(e){}cp2(t)}
+function cp2(t){try{const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();document.execCommand('copy');x.remove();SM='Text kopiert, jetzt in WhatsApp einfügen.'}catch(e){SM='Kopieren nicht möglich. Öffne „Text zum Kopieren“ und markiere den Text.'}render()}
+let RS=false;
+const resetUI=()=>RS?`<div class="prev" style="margin-top:14px">Alle Abende, das Archiv und die Jahresauswertung werden gelöscht. Das lässt sich nicht rückgängig machen.</div><div class="chips"><button class="btn" data-a="bk">1. Sicherung speichern</button><button class="btn ghost" data-a="rsgo">2. Ja, alles löschen</button><button class="chip" data-a="rsno">Abbrechen</button></div>`:`<p style="margin-top:14px"><button class="btn ghost" data-a="rs">Alles zurücksetzen</button></p>`;
+let J={name:''};
+const lateUI=()=>{const n=N(),miss=ROSTER.filter(r=>!S.order.includes(r));
+  return `<span class="lab" style="margin-top:14px">Späteinstieg mitten im Abend</span><div class="chips">${miss.map(r=>`<button class="chip" data-a="jsel" data-v="${r}" aria-pressed="${J.name==r}">${r}</button>`).join('')}</div><div class="inl" style="margin-bottom:10px"><input type="text" id="jg" placeholder="oder Gast (Name)" maxlength="20" aria-label="Gastname"></div><span class="lab">Platz in der Reihenfolge</span><select id="jp" style="padding:10px;border-radius:10px;border:1.5px solid var(--ln);background:var(--bg);color:inherit;margin-bottom:10px">${S.order.map((p,i)=>`<option value="${i}">Platz ${i+1}, vor ${esc(p)}</option>`).join('')}<option value="${n}" selected>Platz ${n+1}, am Ende</option></select><p><button class="btn" data-a="jgo">Einsteigen lassen</button></p><p class="note">Der Neue startet mit dem bisher höchsten Minusbetrag am Tisch.</p>`};
+const joinUI=()=>{const miss=ROSTER.filter(r=>!S.order.includes(r));return `<span class="lab" style="margin-top:12px">Spieler steigt später ein</span><div class="chips" style="margin-bottom:8px">${miss.map(r=>`<button class="chip" data-a="join" data-v="${r}">+ ${r}</button>`).join('')}</div><div class="inl"><input type="text" id="jn" placeholder="Gast (Name)" maxlength="20" aria-label="Gastname"><button class="btn ghost" data-a="joing">+ Gast</button></div><p class="note">Er startet mit dem bisher höchsten Minusbetrag am Tisch.</p>`};
+const lv=(f,t)=>`<span class="lab">${t} (je Stufe +1)</span><div class="chips">`+LV.map((x,i)=>`<button class="chip" data-a="${f}" data-v="${i}" aria-pressed="${F[f]==i}">${x}</button>`).join('')+'</div>';
+const stp=f=>`<div class="step"><button class="chip" data-a="stp" data-f="${f}" data-v="-1" aria-label="weniger">−</button><b>${F[f]}</b><button class="chip" data-a="stp" data-f="${f}" data-v="1" aria-label="mehr">+</button></div>`;
+function verlaufText(){
+  const {rows,run}=stats(),n=S.order.length;let L=4;const ab=()=>S.order.map(p=>p.slice(0,L));
+  while(L<12&&new Set(ab()).size<n)L++;
+  const nm=ab(),m=x=>(x/100).toFixed(2).replace('.',','),W=Math.max(5,...nm.map(x=>x.length),m(Math.max(0,...run)).length),pad=(s,w)=>String(s).padStart(w),ln=[];
+  ln.push(pad('Nr',2)+' '+nm.map(x=>pad(x,W)+' ').join('')+' Spiel');
+  rows.forEach(r=>{if(r.join){ln.push('+ '+r.join+' steigt ein ('+m(r.start)+')');return}
+    ln.push(pad(r.no,2)+' '+r.cells.map((c,i)=>pad(c===null?'-':m(c),W)+(i==r.dealer?'*':' ')).join('')+' '+m(r.val||0))});
+  ln.push('Σ  '+run.map(x=>pad(m(x),W)+' ').join(''));
+  return '\n\nSpielverlauf (* = Geber):\n```\n'+ln.join('\n')+'\n```'}
+function waText(run,mx,absent,tot){
+  const d=new Date().toLocaleDateString('de-DE');
+  let t=`🃏 Doppelkopf-Kasse ${d}${S.place?' · '+plc(S.place):''}\nEinzahlungen:\n`+S.order.map((p,i)=>`${p}: ${eur(run[i])}`).join('\n')+(absent.length?'\nAbwesend (Höchstbetrag):\n'+absent.map(p=>`${p}: ${eur(mx)}`).join('\n'):'')+`\n\nKasse gesamt: ${eur(tot)}`;
+  return t+verlaufText();
+}
+function renderSet(){
+  const lock=S.games.length>0,n=N(),miss=ROSTER.filter(r=>!S.order.includes(r));
+  let link='';try{link=location.href.split('?')[0].split('#')[0]+'?data='+encodeURIComponent(enc())}catch(e){}
+  $('#set').innerHTML=`<span class="lab">Sitzreihenfolge im Uhrzeigersinn, Platz 1 gibt zuerst</span>`+S.order.map((p,i)=>`<div class="row"><span>${i+1}. ${esc(p)}</span><span class="chips" style="margin:0"><button class="chip" data-a="up" data-v="${i}" ${lock||!i?'disabled':''} aria-label="${esc(p)} nach oben">↑</button><button class="chip" data-a="dn" data-v="${i}" ${lock||i==n-1?'disabled':''} aria-label="${esc(p)} nach unten">↓</button><button class="chip" data-a="rm" data-v="${i}" ${lock?'disabled':''} aria-label="${esc(p)} entfernen">✕</button></span></div>`).join('')
+  +(miss.length?`<div class="chips">${miss.map(r=>`<button class="chip" data-a="addr" data-v="${r}" ${lock||n>=6?'disabled':''}>+ ${r}</button>`).join('')}</div>`:'')
+  +(lock?'':`<div class="inl" style="margin-bottom:10px"><input type="text" id="gn" placeholder="Gast (Name)" maxlength="20" aria-label="Gastname" ${n>=6?'disabled':''}><button class="btn ghost" data-a="addg" ${n>=6?'disabled':''}>+ Gast</button></div>`)
+  +(lock&&n<6?lateUI():'')
+  +(lock?'<p class="note">Spieler und Reihenfolge lassen sich nur ändern, solange kein Spiel eingetragen ist.</p>':'')
+  +`${placeUI()}
+  <span class="lab" style="margin-top:14px">Datum dieses Abends</span><input type="date" id="dt" value="${esc(S.date||'')}">
+  <span class="lab" style="margin-top:14px">Cent pro Punkt</span><input type="number" id="cent" min="1" max="500" value="${S.cent}">
+  <p class="note">Sonderpunkte zählen vor dem Verdoppeln.</p>
+  <button class="btn ghost" data-a="newr">${wipe?'Wirklich neuen Abend starten? Der alte bleibt gespeichert.':'Neuen Abend starten'}</button>
+  ${resetUI()}
+  <span class="lab" style="margin-top:18px">Daten übertragen</span>
+  <input type="text" readonly value="${esc(link)}" aria-label="Datenlink" onfocus="this.select()">
+  <p class="note">Diesen Link auf einem anderen Gerät öffnen, oder den Link bzw. Code hier einfügen:</p>
+  <div class="inl"><input type="text" id="imp" placeholder="Link oder Code einfügen"><button class="btn" data-a="imp">Laden</button></div><p class="note">${esc(msg)}</p><span class="lab" style="margin-top:18px">Gesamtsicherung (alle Abende)</span><div class="inl"><button class="btn" data-a="bk">Sicherung speichern</button><input type="file" id="fl" accept=".json,application/json" aria-label="Sicherung laden"></div><p class="note">Nach jedem Abend sichern, zum Beispiel die Datei per WhatsApp an dich selbst schicken. Beim Laden werden Abende zusammengeführt, nichts geht verloren.</p>`;
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;
+  const a=b.dataset.a,v=b.dataset.v;wipe=wipe&&a=='newr';let all=false;
+  if(a=='type'){F.type=v;F.re=[]}
+  else if(a=='re'){const i=+v,mx=F.type=='normal'?2:1;F.re.includes(i)?F.re=F.re.filter(x=>x!=i):(F.re.push(i),F.re.length>mx&&F.re.shift())}
+  else if(a=='aRe'||a=='aKo'){F[a]=F[a]?0:1;if(!F[a])F[a=='aRe'?'lRe':'lKo']=0}
+  else if(a=='lRe'||a=='lKo'){F[a]=+v;if(+v)F[a=='lRe'?'aRe':'aKo']=1}
+  else if(a=='stp')F[b.dataset.f]=Math.max(0,F[b.dataset.f]+ +v);
+  else if(a=='add'&&!S.done){const g={...F,re:[...F.re],n:N(),pl:[...Array(N()).keys()],d:nextD()};if(calc(g,g.d)){if(!S.games.length)S.date=today();S.games.push(g);save();fresh();all=true}}
+  else if(a=='undo'){S.games.pop();save();all=true}
+  else if(a=='up'||a=='dn'){const i=+v,j=a=='up'?i-1:i+1;if(S.order[j]!==undefined&&!S.games.length){[S.order[i],S.order[j]]=[S.order[j],S.order[i]];save();all=true}}
+  else if(a=='rm'){if(!S.games.length){S.order.splice(+v,1);save();fresh();all=true}}
+  else if(a=='savenow'){save();all=true}
+  else if(a=='opena'){const dd=$('#anaD');dd.open=true;renderAna();try{dd.scrollIntoView({behavior:'smooth'})}catch(e){}}
+  else if(a=='share'){if(navigator.share){navigator.share({text:WT}).catch(()=>{})}else cp(WT)}
+  else if(a=='copy'){cp(WT)}
+  else if(a=='done'){if(S.games.length){S.done=true;save();all=true}}
+  else if(a=='undone'){S.done=false;save();all=true}
+  else if(a=='newnow'){S.games=[];S.late={};S.place='';S.done=false;S.id=newId();S.date=today();save();fresh();all=true}
+  else if(a=='rs'){RS=true;all=true}
+  else if(a=='rsno'){RS=false;all=true}
+  else if(a=='rsgo'){try{localStorage.removeItem(K);localStorage.removeItem(AK)}catch(e){}S={order:[...ROSTER],cent:10,vor:true,games:[],late:{},place:'',id:newId(),date:today()};RS=false;wipe=false;J.name='';Y='';fresh();msg='Alles zurückgesetzt.';all=true}
+  else if(a=='place'){S.place=S.place==v?'':v;save();all=true}
+  else if(a=='jsel'){J.name=J.name==v?'':v;all=true}
+  else if(a=='jgo'){const t=J.name||($('#jg').value||'').trim()||'Gast '+(S.order.filter(p=>!ROSTER.includes(p)).length+1),pos=+$('#jp').value;
+    if(N()<6&&t&&!S.order.includes(t)&&pos>=0&&pos<=N()){const mx=Math.max(0,...stats().run),sh=i=>i>=pos?i+1:i;
+      S.games.forEach((g,j)=>{g.d=sh(dOf(g,j));g.pl=plOf(g).map(sh);g.re=g.re.map(sh);g.n=g.pl.length});
+      S.order.splice(pos,0,t);S.late=S.late||{};S.late[t]={at:S.games.length,start:mx};J.name='';save();fresh();all=true}}
+  else if(a=='join'||a=='joing'){let t=v;if(a=='joing')t=($('#jn').value||'').trim()||'Gast '+(S.order.filter(p=>!ROSTER.includes(p)).length+1);
+    if(N()<6&&t&&!S.order.includes(t)){const mx=Math.max(0,...stats().run);S.order.push(t);S.late=S.late||{};if(S.games.length)S.late[t]={at:S.games.length,start:mx};save();fresh();all=true}}
+  else if(a=='addg'){const t=($('#gn').value||'').trim()||'Gast '+(S.order.filter(p=>!ROSTER.includes(p)).length+1);if(N()<6&&!S.games.length&&!S.order.includes(t)&&!ROSTER.includes(t)){S.order.push(t);save();fresh();all=true}}
+  else if(a=='addr'){if(N()<6&&!S.order.includes(v)&&!S.games.length){S.order.push(v);save();fresh();all=true}}
+  else if(a=='vor'){S.vor=!S.vor;save();all=true}
+  else if(a=='newr'){if(wipe){S.games=[];S.late={};S.place='';S.done=false;S.id=newId();S.date=today();save();wipe=false;fresh()}else wipe=true;all=true}
+  else if(a=='bk'){backup()}
+  else if(a=='open'){const s=getA()[v];if(s){S.id=s.id;S.date=s.date;S.order=s.order;S.cent=s.cent;S.vor=s.vor;S.games=s.games;S.late=s.late||{};S.place=s.place||'';S.done=!!s.done;save();fresh();all=true}}
+  else if(a=='imp'){msg=imp($('#imp').value)?'Daten geladen.':'Das hat nicht geklappt, bitte Link oder Code prüfen.';fresh();all=true}
+  render();if(all){renderSet();renderAna()}
+});
+document.addEventListener('input',e=>{
+  if(e.target.id=='cent'){S.cent=Math.max(1,+e.target.value||10);save();render()}
+  if(e.target.id=='aug'){F.augen=e.target.value;$('#ko').textContent=F.augen===''?'–':240-F.augen;pv()}
+});
+let Y='';
+const withS=(se,fn)=>{const o={order:S.order,cent:S.cent,vor:S.vor};S.order=se.order;S.cent=se.cent;S.vor=se.vor;try{return fn()}finally{S.order=o.order;S.cent=o.cent;S.vor=o.vor}};
+const sessTot=s=>withS(s,()=>{const n=s.order.length,run=Array(n).fill(0);Object.entries(s.late||{}).forEach(([nm,v])=>{const i=s.order.indexOf(nm);if(i>=0)run[i]=v.start});s.games.forEach((g,j)=>{const c=calc(g,dOf(g,j));if(c)c.d.forEach((x,i)=>{if(x<0)run[i]-=x})});return run.reduce((a,b)=>a+b,0)+Math.max(0,...run)*ROSTER.filter(r=>!s.order.includes(r)).length});
+function renderAna(){
+  const all=Object.values(getA()).filter(s=>s.games&&s.games.length).sort((x,y)=>x.date<y.date?1:-1);
+  if(!all.length){$('#ana').innerHTML='<p class="note">Noch kein Abend gespeichert. Sobald du ein Spiel einträgst, erscheint der Abend hier.</p>';return}
+  const yrs=[...new Set(all.map(s=>s.date.slice(0,4)))];if(!yrs.includes(Y))Y=yrs[0];
+  const ys=all.filter(s=>s.date.slice(0,4)==Y),P={},M={};
+  const get=n=>P[n]||(P[n]={da:0,fe:0,sp:0,w:0,l:0,loss:0,gain:0,abw:0,so:0,soW:0,ab:0,abOk:0,fa:0});
+  ROSTER.forEach(get);
+  ys.forEach(s=>withS(s,()=>{const n=s.order.length,run=Array(n).fill(0);
+    Object.entries(s.late||{}).forEach(([nm,v])=>{const i=s.order.indexOf(nm);if(i>=0){run[i]=v.start;get(nm).abw+=v.start}});
+    s.order.forEach(p=>get(p).da++);
+    s.games.forEach((g,j)=>{const c=calc(g,dOf(g,j));if(!c)return;
+      c.tab.forEach(i=>{const p=get(s.order[i]);p.sp++;const x=c.d[i];if(x>0){p.w++;p.gain+=x}else if(x<0){p.l++;p.loss-=x;run[i]-=x}});
+      if(g.type=='solo'){const p=get(s.order[g.re[0]]);p.so++;if(c.d[g.re[0]]>0)p.soW++}
+      if(g.type=='falsch')get(s.order[g.re[0]]).fa++;
+      if(!c.fal){const ab=(t,l,f)=>{if(l>0)t.forEach(i=>{const p=get(s.order[i]);p.ab++;if(!f)p.abOk++})};ab(g.re,g.lRe,c.reFail);ab(c.kon,g.lKo,c.koFail)}
+      if(g.type=='normal')[[g.re,c.d[g.re[0]]],[c.kon,c.d[c.kon[0]]]].forEach(([t,d])=>{const k=t.map(i=>s.order[i]).sort().join('|'),m=M[k]||(M[k]={n:0,w:0});m.n++;if(d>0)m.w++});
+    });
+    const mx=Math.max(0,...run);ROSTER.filter(r=>!s.order.includes(r)).forEach(r=>{const p=get(r);p.fe++;p.abw+=mx});
+  }));
+  const rows=Object.entries(P).filter(([n,p])=>p.da||p.fe).sort((x,y)=>y[1].gain-x[1].gain),pc=(a,b)=>b?Math.round(100*a/b)+' %':'–';
+  let h=`<span class="lab">Jahr</span><div class="chips"><select id="yr" style="padding:10px;border-radius:10px;border:1.5px solid var(--ln);background:var(--bg);color:inherit">${yrs.map(y=>`<option ${y==Y?'selected':''}>${y}</option>`).join('')}</select></div>`;
+  h+=`<span class="lab">Abende (${ys.length} in ${Y})</span>`+all.map(s=>`<div class="row"><span>${esc(s.date.split('-').reverse().join('.'))}${s.place?' · 📍 '+esc(plc(s.place)):''} · ${s.order.map(esc).join(', ')} · ${eur(sessTot(s))}${s.done?' · ✓':''}${s.id==S.id?' · aktuell':''}</span><button class="chip" data-a="open" data-v="${s.id}">Öffnen</button></div>`).join('');
+  {const pc={};ys.forEach(s=>{if(s.place)pc[s.place]=(pc[s.place]||0)+1});const e=Object.entries(pc).sort((x,y)=>y[1]-x[1]);if(e.length)h+=`<p class="note">Gespielt ${Y}: ${e.map(([p,c])=>esc(plc(p))+' '+c+'×').join(', ')}</p>`}
+  h+=`<span class="lab" style="margin-top:14px">Auswertung ${Y}</span><div class="tw"><table class="t2"><thead><tr><th>Spieler</th><th>Da / fehlt</th><th>Spiele</th><th>Siege–Nied.</th><th>Quote</th><th>Gewonnen</th><th>Verlust am Tisch</th><th>Abwesend / Einstieg zahlt</th><th>Gesamt</th><th>Solo ges./gew.</th><th>Absagen (erfüllt)</th><th>Falsch bed.</th></tr></thead><tbody>`+rows.map(([n,p])=>`<tr><td>${esc(n)}</td><td>${p.da} / ${p.fe}</td><td>${p.sp}</td><td>${p.w}–${p.l}</td><td>${pc(p.w,p.w+p.l)}</td><td>${eur(p.gain)}</td><td>${eur(p.loss)}</td><td>${eur(p.abw)}</td><td><b>${eur(p.loss+p.abw)}</b></td><td>${p.so} / ${p.soW}</td><td>${p.ab} (${pc(p.abOk,p.ab)})</td><td>${p.fa}</td></tr>`).join('')+'</tbody></table></div>';
+  const nm=rows.map(r=>r[0]);
+  h+=`<span class="lab" style="margin-top:14px">Wer mit wem: Spiele als Partner (davon gewonnen)</span><div class="tw"><table class="t2"><thead><tr><th></th>${nm.map(n=>`<th>${esc(n)}</th>`).join('')}</tr></thead><tbody>`+nm.map(a=>`<tr><td>${esc(a)}</td>${nm.map(b=>{if(a==b)return'<td>·</td>';const m=M[[a,b].sort().join('|')];return`<td>${m?m.n+' ('+m.w+')':'-'}</td>`}).join('')}</tr>`).join('')+`</tbody></table></div><p class="note">Nur Normalspiele zählen als Partnerschaft. Bei Absagen wird nicht erfasst, wer im Team sie angesagt hat, daher zählt sie für beide Partner. „Abwesend zahlt“ ist der Höchstbetrag des jeweiligen Abends.</p>`;
+  $('#ana').innerHTML=h;
+}
+document.addEventListener('change',e=>{
+  if(e.target.id=='yr'){Y=e.target.value;renderAna()}
+  if(e.target.id=='dt'&&e.target.value){S.date=e.target.value;save();renderAna()}
+  if(e.target.dataset&&e.target.dataset.pc!==undefined){S.place=e.target.value.trim();save();render();renderSet();renderAna()}
+  if(e.target.id=='fl'&&e.target.files[0])e.target.files[0].text().then(t=>{msg=imp(t)?'Sicherung geladen.':'Datei nicht lesbar.';fresh();render();renderSet();renderAna()})
+});
+render();renderSet();renderAna();
+</script>
+</body>
+</html>
